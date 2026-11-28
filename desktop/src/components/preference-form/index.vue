@@ -6,7 +6,7 @@
     ]"
   >
     <div class="flex-1 min-h-0 overflow-auto pr-1 relative">
-      <el-form ref="elForm" :model="preferenceData" :label-width="$grid.lg ? '240px' : '140px'" class="">
+      <el-form ref="elForm" :model="preferenceData" label-position="top" class="">
         <el-collapse
           v-model="collapseValue"
           v-bind="{
@@ -42,8 +42,9 @@
                 <el-col
                   v-for="(item_1, name_1) of subModel(item)"
                   :key="name_1"
-                  :span="item_1.span || 12"
-                  :lg="item_1.span || 8"
+                  :span="item_1.span || 24"
+                  :sm="item_1.span || 12"
+                  :lg="item_1.span || 12"
                   :offset="item_1.offset || 0"
                 >
                   <el-form-item :label="$t(item_1.label)" :prop="item_1.field">
@@ -90,7 +91,7 @@
       </el-form>
     </div>
 
-    <div class="flex-none flex justify-center py-2">
+    <div v-if="!hideTabs" class="flex-none flex justify-center py-2">
       <el-segmented v-model="activeTab" class="el-segmented--child" :options="tabsModel" @change="onTabChange">
         <template #default="{ item }">
           <div class="text-sm lg:text-base">
@@ -128,6 +129,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  activeSection: {
+    type: String,
+    default: '',
+  },
+  hideTabs: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const preferenceData = defineModel('modelValue', {
@@ -156,17 +165,27 @@ const tabsModel = computed(() => {
 
 const collapseValue = ref([])
 
-const preferenceModel = computed(() =>
-  omit(preferenceStore.model, props.excludes),
-)
+const preferenceModel = computed(() => {
+  const value = omit(preferenceStore.model, props.excludes)
 
-const preferenceModelKeys = Object.keys(preferenceModel.value ?? {})
+  if (!props.activeSection) {
+    return value
+  }
+
+  return value[props.activeSection] ? { [props.activeSection]: value[props.activeSection] } : {}
+})
+
+const preferenceModelKeys = computed(() => Object.keys(preferenceModel.value ?? {}))
 
 const observerLock = ref(false)
 
-if (preferenceModelKeys.length) {
-  collapseValue.value = preferenceModelKeys
-}
+watch(preferenceModelKeys, (keys) => {
+  collapseValue.value = [...keys]
+}, { immediate: true })
+
+watch(() => props.activeSection, () => {
+  collapseValue.value = [...preferenceModelKeys.value]
+})
 
 function getTitle(item) {
   if (item.options?.length) {
@@ -252,5 +271,18 @@ defineExpose({
 <style scoped lang="postcss">
 :deep(.el-collapse-item__header) {
   @apply h-10 leading-10 md:h-12 md:leading-12;
+}
+
+:deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+:deep(.el-form-item__label) {
+  padding-bottom: 5px;
+  font-weight: 600;
+}
+
+:deep(.el-form-item__content > .el-select, .el-form-item__content > .el-input) {
+  width: 100%;
 }
 </style>

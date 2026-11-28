@@ -33,6 +33,7 @@ const props = defineProps({
 })
 
 const deviceStore = useDeviceStore()
+const operationsStore = useOperationsStore()
 
 const migrationLazy = useLazy()
 
@@ -101,6 +102,13 @@ async function handleClick(device = props.device) {
 
 async function handleRemove(device) {
   await removeDevices(device)
+
+  operationsStore.add(
+    'disconnect',
+    window.t('operations.deviceRemoved', { name: deviceStore.getDisplayName(device) }),
+    device.id,
+    'warning',
+  )
 
   migrator.processedDeviceIds.add(device.id)
   migrator.cleanupProcessedConfigs()

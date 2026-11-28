@@ -9,6 +9,7 @@ import dayjs from 'dayjs'
 import { ProcessManager } from '$electron/process/manager.js'
 import { sheller } from '$electron/helpers/shell/index.js'
 import { parseBatteryDump } from './helpers/battery/index.js'
+import { buildDeviceInfoCommand, parseDeviceInfo } from './helpers/device-info/index.js'
 import { ADBDownloader } from './helpers/downloader/index.js'
 import adbScanner, { MDNS_CONFIG, probeDeviceCandidates, scanMdnsDevices } from './helpers/scanner/index.js'
 import { ADBUploader } from './helpers/uploader/index.js'
@@ -56,6 +57,25 @@ electronStore.onDidChange('common.adbDir', async (...args) => {
 function normalizeAdbError(error) {
   const message = error?.stderr || error?.message
   throw new Error(message)
+}
+
+function withTimeout(promise, timeout, fallback) {
+  const hasFallback = arguments.length >= 3
+  let timer = null
+
+  const deadline = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      if (hasFallback) {
+        resolve(fallback)
+      }
+      else {
+        reject(new Error(`ADB operation timed out after ${timeout}ms`))
+      }
+    }, timeout)
+  })
+
+  return Promise.race([Promise.resolve(promise), deadline])
+    .finally(() => clearTimeout(timer))
 }
 
 async function shell(command) {
@@ -133,27 +153,54 @@ async function version() {
   return client.version()
 }
 
+let deviceTracker = null
+
+async function unwatch() {
+  if (deviceTracker) {
+    deviceTracker.end()
+    deviceTracker = null
+  }
+
+  return true
+}
+
 async function watch(callback) {
+  await unwatch()
+
   const tracker = await client.trackDevices()
-  tracker.on('add', async (ret) => {
-    callback('add', ret)
+  deviceTracker = tracker
+
+  const serialize = device => device
+    ? {
+        id: device.id,
+        type: device.type,
+        product: device.product,
+        model: device.model,
+        device: device.device,
+        path: device.path,
+      }
+    : null
+
+  tracker.on('add', (ret) => {
+    callback('add', serialize(ret))
   })
 
   tracker.on('remove', (device) => {
-    callback('remove', device)
+    callback('remove', serialize(device))
   })
 
-  tracker.on('end', (ret) => {
-    callback('end', ret)
+  tracker.on('end', () => {
+    if (deviceTracker === tracker) {
+      deviceTracker = null
+    }
+    callback('end', null)
   })
 
   tracker.on('error', (err) => {
-    callback('error', err)
+    callback('error', { message: err?.message || String(err) })
   })
 
-  const close = () => tracker.end()
-
-  return close
+  return true
 }
 
 async function readdir(id, currentPath) {
@@ -346,6 +393,15 @@ async function battery(id) {
   return value
 }
 
+async function getDeviceInfo(id) {
+  const output = await withTimeout(
+    deviceShell(id, buildDeviceInfoCommand()),
+    10000,
+  )
+
+  return parseDeviceInfo(id, output)
+}
+
 async function pair(host, port, code) {
   const address = port ? `${host}:${port}` : host
 
@@ -459,25 +515,66 @@ async function getScreenSize(id) {
   return null
 }
 
+const DEVICE_META_TTL = 5 * 60 * 1000
+const DEVICE_META_ERROR_TTL = 30 * 1000
+const deviceMetaCache = new Map()
+
+async function getDeviceMeta(id) {
+  const cached = deviceMetaCache.get(id)
+
+  if (cached) {
+    const ttl = cached.value ? DEVICE_META_TTL : DEVICE_META_ERROR_TTL
+
+    if (Date.now() - cached.at < ttl) {
+      return cached.value
+    }
+  }
+
+  const [serialNo, screenSize] = await Promise.all([
+    withTimeout(getSerialNo(id), 8000, id),
+    withTimeout(getScreenSize(id), 8000, null),
+  ])
+
+  const value = {
+    serialNo,
+    screenWidth: screenSize?.width ?? null,
+    screenHeight: screenSize?.height ?? null,
+  }
+
+  deviceMetaCache.set(id, { value, at: Date.now() })
+  return value
+}
+
 async function getDeviceList() {
-  const listDevicesWithPaths = await client.listDevicesWithPaths()
+  const listDevicesWithPaths = await withTimeout(
+    client.listDevicesWithPaths(),
+    12000,
+  )
   const devices = listDevicesWithPaths.filter(item => !['offline'].includes(item.type))
 
-  const concurrencyLimit = Number(electronStore.get('common.concurrencyLimit') ?? 10)
+  const activeIds = new Set(devices.map(item => item.id))
+
+  for (const id of deviceMetaCache.keys()) {
+    if (!activeIds.has(id)) {
+      deviceMetaCache.delete(id)
+    }
+  }
+
+  const concurrencyLimit = Math.min(
+    Number(electronStore.get('common.concurrencyLimit') ?? 6) || 6,
+    6,
+  )
   const limit = pLimit(concurrencyLimit)
 
   const value = await Promise.all(
     devices.map(item =>
       limit(async () => {
-        const [serialNo, screenSize] = await Promise.all([
-          getSerialNo(item.id),
-          getScreenSize(item.id),
-        ])
+        const online = ['device', 'emulator'].includes(item.type)
+        const meta = online ? await getDeviceMeta(item.id) : {}
+
         return {
           ...item,
-          serialNo,
-          screenWidth: screenSize?.width ?? null,
-          screenHeight: screenSize?.height ?? null,
+          ...meta,
         }
       }),
     ),
@@ -522,10 +619,12 @@ export default {
   push,
   pull,
   watch,
+  unwatch,
   readdir,
   scannerConnect,
   discoverConnect,
   battery,
+  getDeviceInfo,
   uploader,
   downloader,
   waitForDevice,

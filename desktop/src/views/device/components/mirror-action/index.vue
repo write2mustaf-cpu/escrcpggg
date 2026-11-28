@@ -1,14 +1,15 @@
 <template>
   <el-button
     type="primary"
-    text
-    circle
+    :text="!labeled"
+    :circle="!labeled"
     :disabled="['unauthorized', 'offline'].includes(row.status)"
     :loading="loading"
     :icon="loading ? '' : 'Monitor'"
     :title="loading ? $t('common.starting') : $t('device.mirror.start')"
     @click="handleClick(row)"
   >
+    <span v-if="labeled">{{ $t('device.mirror.start') }}</span>
   </el-button>
 </template>
 
@@ -25,13 +26,19 @@ export default {
       type: Function,
       default: () => () => false,
     },
+    labeled: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup() {
     const preferenceStore = usePreferenceStore()
     const deviceStore = useDeviceStore()
+    const operationsStore = useOperationsStore()
     return {
       preferenceStore,
       deviceStore,
+      operationsStore,
     }
   },
   data() {
@@ -42,6 +49,14 @@ export default {
   methods: {
     async handleClick(row = this.row) {
       this.toggleRowExpansion(row, true)
+
+      const label = this.deviceStore.getLabel(row)
+
+      this.operationsStore.add(
+        'mirror',
+        this.$t('operations.mirror', { name: label }),
+        row.id,
+      )
 
       const args = this.preferenceStore.scrcpyParameter(row.id)
 
@@ -62,6 +77,13 @@ export default {
       catch (error) {
         console.error('mirror.args', args)
         console.error('mirror.error', error)
+
+        this.operationsStore.add(
+          'error',
+          this.$t('operations.mirror.failed', { name: label }),
+          error?.message || String(error),
+          'error',
+        )
 
         if (error.message) {
           this.$message.warning(error.message)

@@ -38,6 +38,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/dashboard/': RouteRecordInfo<
+      '/dashboard/',
+      '/dashboard',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/device/': RouteRecordInfo<
       '/device/',
       '/device',
@@ -68,6 +75,14 @@ declare module 'vue-router/auto-routes' {
     'src/views/about/index.vue': {
       routes:
         | '/about/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/views/dashboard/index.vue': {
+      routes:
+        | '/dashboard/'
       views:
         | never
       pathParamNames:

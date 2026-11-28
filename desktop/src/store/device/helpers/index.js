@@ -1,6 +1,25 @@
 import { defaultsDeep, keyBy } from 'lodash-es'
 import { deviceStatus as deviceStatusDict } from '$/dicts/device/index.js'
 
+export function withTimeout(promise, timeout, fallback) {
+  const hasFallback = arguments.length >= 3
+  let timer = null
+
+  const deadline = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      if (hasFallback) {
+        resolve(fallback)
+      }
+      else {
+        reject(new Error(`Device request timed out after ${timeout}ms`))
+      }
+    }, timeout)
+  })
+
+  return Promise.race([Promise.resolve(promise), deadline])
+    .finally(() => clearTimeout(timer))
+}
+
 /**
  * Retrieve device name
  */
@@ -33,7 +52,10 @@ export function getHistoryDevices() {
  * Get currently connected devices
  */
 export async function getCurrentDevices() {
-  const devices = await window.$preload.adb.getDeviceList() || []
+  const [devices = [], deviceStore = {}] = await Promise.all([
+    withTimeout(window.$preload.adb.getDeviceList(), 15000),
+    Promise.resolve(window.$preload.store.get('device') || {}),
+  ])
 
   return devices.map(device => ({
     ...device,
@@ -41,7 +63,7 @@ export async function getCurrentDevices() {
     status: device.type,
     name: getDeviceName(device),
     wifi: ([':', '_adb-tls-connect']).some(item => device.id.includes(item)),
-    remark: getRemark(device.id),
+    remark: deviceStore[device.id]?.remark,
   }))
 }
 
@@ -68,8 +90,13 @@ export function mergeDevices(historyDevices, currentDevices) {
   return sortedDeviceList
 }
 
+let lastSavedSignature = null
+
 /**
- * Save device information to store
+ * Save device information to store.
+ *
+ * Device polling runs frequently, so avoid a synchronous electron-store write
+ * when the persisted payload has not changed.
  */
 export function saveDevicesToStore(devices) {
   const cleanedDevices = devices
@@ -80,5 +107,24 @@ export function saveDevicesToStore(devices) {
       type: 'offline',
     }))
 
+  const signature = cleanedDevices
+    .map(device => [
+      device.id,
+      device.status,
+      device.name,
+      device.remark,
+      device.wifi,
+      device.serialNo,
+      device.screenWidth,
+      device.screenHeight,
+    ].join('|'))
+    .join(';')
+
+  if (signature === lastSavedSignature) {
+    return false
+  }
+
+  lastSavedSignature = signature
   window.$preload.store.set('device', keyBy(cleanedDevices, 'id'))
+  return true
 }

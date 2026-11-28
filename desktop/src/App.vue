@@ -19,6 +19,11 @@ window.$preload.ipcRenderer.on('quit-before', async () => {
 })
 
 const startApp = useStartApp()
+const deviceStore = useDeviceStore()
+const sessionsStore = useSessionsStore()
+const { init: initShortcuts } = useShortcutActions()
+
+let disposeShortcuts = null
 
 window.$preload.ipcRenderer.on('execute-arguments-change', async (event, params) => {
   startApp.open(params)
@@ -28,9 +33,27 @@ window.$preload.ipcRenderer.on('navigate-to-route', (event, route) => {
   router.push(route)
 })
 
-onMounted(() => {
+onMounted(async () => {
   showTips()
   startApp.open()
+
+  disposeShortcuts = initShortcuts()
+  sessionsStore.startPolling()
+
+  try {
+    await deviceStore.getList()
+  }
+  catch (error) {
+    console.warn('app.device-list.error', error?.message || error)
+  }
+
+  deviceStore.startAutoReconnect()
+})
+
+onBeforeUnmount(() => {
+  disposeShortcuts?.()
+  sessionsStore.stopPolling()
+  deviceStore.stopAutoReconnect()
 })
 
 async function showTips() {

@@ -4,7 +4,7 @@ shellEmulator: true
 
 supportedArchitectures:
   cpu: [x64, arm64]
-  os: [current]
+  os: [current, win32]
 
 packages:
   - packages/*

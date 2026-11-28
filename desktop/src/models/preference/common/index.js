@@ -177,6 +177,14 @@ export default {
       value: true,
       placeholder: 'preferences.common.autoConnect.placeholder',
     },
+    autoReconnect: {
+      label: 'preferences.common.autoReconnect.name',
+      field: 'autoReconnect',
+      type: 'Switch',
+      value: true,
+      placeholder: 'preferences.common.autoReconnect.placeholder',
+      tips: 'preferences.common.autoReconnect.tips',
+    },
     autoMirror: {
       label: 'preferences.common.auto-mirror.name',
       field: 'autoMirror',

@@ -34,6 +34,8 @@ There is no repo-wide test script today. For changes, run the smallest meaningfu
 - File-based routes live in [desktop/src/views/](../desktop/src/views/) and exclude nested `components` folders.
 - Pinia stores live in [desktop/src/store/](../desktop/src/store/), with persisted state and `window.$preload.store` for electron-store integration. See [desktop/src/store/device/index.js](../desktop/src/store/device/index.js) for the main pattern.
 - Styling uses UnoCSS utilities and project presets from [desktop/uno.config.js](../desktop/uno.config.js). Prefer local utility/style patterns over introducing new UI systems.
+- The global command center lives in [desktop/src/components/command-palette/](../desktop/src/components/command-palette/), opens with Ctrl/Cmd+K, and reuses quick-bar actions through the layout's `quickBarRef` instead of duplicating main-process calls.
+- Recent operations are recorded in [desktop/src/store/operations/](../desktop/src/store/operations/) and surfaced on the dashboard; device details are cached in `deviceStore.detailsCache` so returning to the device view does not refetch every ADB property immediately.
 
 ## Electron And IPC
 

@@ -20,14 +20,6 @@ export default {
 
   asarUnpack: nativeModuleAsarUnpack,
 
-  extraResources: [
-    {
-      from: '../packages/madb/dist',
-      to: 'extra/common/madb',
-      filter: ['index.mjs'],
-    },
-  ],
-
   win,
   nsis,
   portable,

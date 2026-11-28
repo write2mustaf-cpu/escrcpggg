@@ -25,6 +25,7 @@
             ...(trigger ? { onClick: trigger } : {}),
           }"
           class="!mx-1"
+          :data-quick-action="item.key"
         >
           <template #icon>
             <el-icon v-if="item.elIcon" :class="item.iconClass">
@@ -55,26 +56,31 @@ const { state, checkForUpdate } = useAppUpdate()
 const actionModel = computed(() => {
   const items = [
     {
+      key: 'arrange',
       label: 'device.arrange.name',
       fontIcon: 'i-bi-window-split',
       component: Arrange,
     },
     {
+      key: 'terminal',
       label: 'device.terminal.name',
       fontIcon: 'i-bi-terminal',
       component: Terminal,
     },
     {
+      key: 'log',
       label: 'device.log.name',
       fontIcon: 'i-qlementine-icons-run-debug-16',
       component: Log,
     },
     {
+      key: 'restart',
       label: 'device.restart.name',
       fontIcon: 'i-iconoir-refresh',
       component: Restart,
     },
     {
+      key: 'search',
       label: 'common.search',
       fontIcon: 'i-bi-search',
       component: Search,
@@ -83,6 +89,7 @@ const actionModel = computed(() => {
 
   if (state.updateAvailable) {
     items.unshift({
+      key: 'update',
       label: 'update.new-version',
       tips: 'update.title',
       fontIcon: 'i-bi-cloud-download-fill',

@@ -2,6 +2,7 @@ import { allSettledWrapper } from '$/utils'
 
 export function useInstallAction() {
   const deviceStore = useDeviceStore()
+  const operationsStore = useOperationsStore()
 
   const loading = ref(false)
 
@@ -39,6 +40,8 @@ export function useInstallAction() {
   }
 
   async function singleInvoke(device, { files, silent = false } = {}) {
+    const label = deviceStore.getLabel(device)
+
     if (!files) {
       try {
         files = await selectFiles()
@@ -77,6 +80,12 @@ export function useInstallAction() {
     const successCount = totalCount - failCount
 
     if (successCount) {
+      operationsStore.add(
+        'install',
+        window.t('operations.install', { name: label }),
+        `${successCount}/${totalCount}`,
+      )
+
       if (totalCount > 1) {
         ElMessage.success(
           window.t('device.control.install.success', {
@@ -97,6 +106,12 @@ export function useInstallAction() {
       return false
     }
 
+    operationsStore.add(
+      'error',
+      window.t('operations.install.failed', { name: label }),
+      `${failCount}/${totalCount}`,
+      'error',
+    )
     ElMessage.warning(window.t('device.control.install.error'))
   }
 

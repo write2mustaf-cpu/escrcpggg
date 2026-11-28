@@ -4,6 +4,7 @@ import { adaptiveMessage } from '$/utils/modal/index.js'
 export function useScreenshotAction({ floating } = {}) {
   const deviceStore = useDeviceStore()
   const preferenceStore = usePreferenceStore()
+  const operationsStore = useOperationsStore()
 
   const loading = ref(false)
 
@@ -36,6 +37,12 @@ export function useScreenshotAction({ floating } = {}) {
     const deviceConfig = preferenceStore.getDataWithFallback(device.id)
     const savePath = window.$preload.path.resolve(deviceConfig.saveDir, fileName)
 
+    operationsStore.add(
+      'screenshot',
+      window.t('operations.screenshot', { name: deviceStore.getLabel(device) }),
+      device.id,
+    )
+
     try {
       await window.$preload.adb.screencap(device.id, { savePath })
       if (!skipClipboard) {
@@ -43,6 +50,13 @@ export function useScreenshotAction({ floating } = {}) {
       }
     }
     catch (error) {
+      operationsStore.add(
+        'error',
+        window.t('operations.screenshot.failed', { name: deviceStore.getLabel(device) }),
+        error?.message || String(error),
+        'error',
+      )
+
       if (error.message) {
         ElMessage.warning(error.message)
       }

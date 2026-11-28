@@ -46,6 +46,7 @@ export function useRecordAction() {
   async function recordDevice(device, activeModel, recordType, options = {}) {
     const deviceStore = useDeviceStore()
     const preferenceStore = usePreferenceStore()
+    const operationsStore = useOperationsStore()
 
     const deviceId = device?.id || device
     const savePath = getRecordPath(device, activeModel)
@@ -71,14 +72,32 @@ export function useRecordAction() {
       openFloatControl(toRaw(device))
     }
 
+    operationsStore.add(
+      'record',
+      window.t('operations.record', { name: deviceStore.getLabel(device) }),
+      savePath,
+    )
+
     try {
       await recording
       await window.$preload.ipcRenderer.invoke('copy-file-to-clipboard', savePath)
+      operationsStore.add(
+        'record',
+        window.t('operations.record.finished', { name: deviceStore.getLabel(device) }),
+        savePath,
+      )
       ElMessage.success(window.t('device.record.success.title'))
     }
     catch (error) {
       console.error('record.args', args)
       console.error('record.error', error)
+
+      operationsStore.add(
+        'error',
+        window.t('operations.record.failed', { name: deviceStore.getLabel(device) }),
+        error?.message || String(error),
+        'error',
+      )
 
       if (error.message) {
         ElMessage.warning(error.message)

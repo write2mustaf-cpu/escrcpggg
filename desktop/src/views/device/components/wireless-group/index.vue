@@ -103,6 +103,7 @@ const handleRefresh = props.handleRefresh
 
 const preferenceStore = usePreferenceStore()
 const deviceStore = useDeviceStore()
+const operationsStore = useOperationsStore()
 
 const loading = ref(false)
 const address = ref('')
@@ -265,9 +266,11 @@ async function handleConnect(addr = address.value) {
   try {
     await window.$preload.adb.connect(addr)
     await sleep()
+    operationsStore.add('connect', window.t('operations.reconnect.success', { id: addr }), addr)
     ElMessage.success(window.t('device.wireless.connect.success'))
   }
   catch (error) {
+    operationsStore.add('error', window.t('device.error.connect.title'), error?.message || String(error), 'error')
     ElMessage.warning(error?.message || error?.cause?.message || error)
   }
   finally {

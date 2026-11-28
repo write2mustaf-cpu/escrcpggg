@@ -384,6 +384,12 @@
     "definePage": true,
     "useAppUpdate": true,
     "useCssSupports": true,
-    "useElementOverflow": true
+    "useElementOverflow": true,
+    "shortcutActions": true,
+    "useOperationsStore": true,
+    "useSessionsStore": true,
+    "useShortcutActions": true,
+    "useShortcutsStore": true,
+    "useSystemStore": true
   }
 }

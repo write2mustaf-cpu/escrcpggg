@@ -33,6 +33,7 @@ import {
   lifecycleService,
   listenersService,
   shortcutsService,
+  systemService,
   trayService,
   updaterService,
 } from './services/index.js'
@@ -75,6 +76,7 @@ mainApp.use(contextMenuService)
 mainApp.use(updaterService)
 mainApp.use(launchService)
 mainApp.use(shortcutsService)
+mainApp.use(systemService)
 
 mainApp.use(controlModule)
 mainApp.use(explorerModule)
