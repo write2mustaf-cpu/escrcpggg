@@ -35,6 +35,14 @@ export default (App, { router, install, manualMount } = {}) => {
 
   app.config.globalProperties.$toRaw = toRaw
 
+  app.config.errorHandler = (error, _instance, info) => {
+    console.error('vue.error', info, error)
+  }
+
+  window.addEventListener('unhandledrejection', (event) => {
+    console.error('window.unhandledRejection', event.reason)
+  })
+
   if (!manualMount) {
     app.mount('#app').$nextTick(() => {
       // Remove Preload scripts loading

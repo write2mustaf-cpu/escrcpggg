@@ -13,6 +13,7 @@ import './helpers/debugger/index.js'
 import './helpers/debugger/main.js'
 
 import { app } from 'electron'
+import electronLog from 'electron-log/main'
 import { createElectronApp } from '@escrcpy/electron-setup/main'
 
 import {
@@ -46,6 +47,21 @@ import {
 } from './modules/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+process.on('uncaughtException', error => electronLog.error('main.uncaughtException', error))
+process.on('unhandledRejection', error => electronLog.error('main.unhandledRejection', error))
+
+app.on('render-process-gone', (_event, webContents, details) => {
+  electronLog.error('main.render-process-gone', {
+    url: webContents?.getURL?.(),
+    reason: details?.reason,
+    exitCode: details?.exitCode,
+  })
+})
+
+app.on('child-process-gone', (_event, details) => {
+  electronLog.error('main.child-process-gone', details)
+})
 
 // Sandbox switches must be appended before Chromium's browser startup decides
 // on the sandbox (zygote/SUID helper) — i.e. before `app.whenReady()`.

@@ -406,7 +406,7 @@ import { name as appName, version } from '/package.json'
 const telegramUrl = 'https://t.me/SourceForging'
 const supportEmail = 'mwings740@gmail.com'
 const shamCashId = '963793dbb5e910b81683981b2c8fd9f6'
-const homepage = 'https://github.com/viarotel-org/escrcpy'
+const homepage = 'https://github.com/mstfyrla9-ship-it/escrcpggg'
 
 const { state: updateState, checkForUpdate, openDialog } = useAppUpdate()
 const systemStore = useSystemStore()

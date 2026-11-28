@@ -18,9 +18,13 @@ let initialized = false
 let _silent = false
 
 function getManualDownloadUrl() {
-  const locale = navigator.language || 'en-US'
-  const localePath = locale.startsWith('zh') ? 'zhHans/' : ''
-  return `https://viarotel.eu.org/${localePath}guide/started`
+  return 'https://github.com/mstfyrla9-ship-it/escrcpggg/releases/latest'
+}
+
+function openManualDownload() {
+  window.$preload.ipcRenderer
+    .invoke('open-external', getManualDownloadUrl())
+    .catch(error => console.warn('update.open-download.error', error?.message || error))
 }
 
 function initListeners() {
@@ -103,7 +107,7 @@ function initListeners() {
             type: 'error',
           },
         )
-        window.open(getManualDownloadUrl())
+        openManualDownload()
       }
       catch (err) {
         console.warn(err.message)
@@ -129,10 +133,6 @@ export function useAppUpdate() {
 
   function installUpdate() {
     window.$preload.ipcRenderer.send('quit-and-install')
-  }
-
-  function openManualDownload() {
-    window.open(getManualDownloadUrl())
   }
 
   function openDialog() {

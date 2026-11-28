@@ -36,8 +36,8 @@ export default {
 
   publish: {
     provider: 'github',
-    owner: 'viarotel-org',
-    repo: 'escrcpy',
+    owner: 'mstfyrla9-ship-it',
+    repo: 'escrcpggg',
     updaterCacheDirName: 'escrcpy-updater',
   },
 
