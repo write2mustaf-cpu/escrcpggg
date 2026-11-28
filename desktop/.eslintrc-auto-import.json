@@ -390,6 +390,7 @@
     "useSessionsStore": true,
     "useShortcutActions": true,
     "useShortcutsStore": true,
-    "useSystemStore": true
+    "useSystemStore": true,
+    "useAppReleases": true
   }
 }

@@ -391,6 +391,101 @@
         </div>
       </section>
 
+      <section class="surface-card surface-card--pad release-center animate-in">
+        <div class="section-heading">
+          <div>
+            <div class="section-title">
+              <span class="section-icon"><i class="i-ph-git-tag"></i></span>
+              {{ $t('about.releases.title') }}
+            </div>
+            <div class="section-subtitle mt-1">
+              {{ $t('about.releases.subtitle') }}
+            </div>
+          </div>
+          <div class="release-center__actions">
+            <span v-if="releasesState.releases.length" class="badge-pill">
+              {{ releasesState.releases.length }}
+            </span>
+            <el-button text :loading="releasesState.loading" @click="refreshReleases">
+              <template #icon>
+                <i class="i-ph-arrows-clockwise"></i>
+              </template>
+              {{ $t('about.releases.refresh') }}
+            </el-button>
+          </div>
+        </div>
+
+        <div v-if="releasesState.error" class="release-alert">
+          <i class="i-ph-warning-circle"></i>
+          <span>{{ $t('about.releases.error') }}</span>
+          <el-button link type="primary" @click="refreshReleases">
+            {{ $t('about.releases.retry') }}
+          </el-button>
+        </div>
+
+        <div v-if="releasesState.loading && !releasesState.releases.length" class="release-empty">
+          <i class="i-ph-circle-notch animate-spin"></i>
+          {{ $t('about.releases.loading') }}
+        </div>
+
+        <div v-else-if="!releasesState.releases.length" class="release-empty">
+          <i class="i-ph-package"></i>
+          {{ $t('about.releases.empty') }}
+        </div>
+
+        <div v-else class="release-list">
+          <article
+            v-for="(release, index) in releasesState.releases"
+            :key="release.id"
+            class="release-item"
+          >
+            <div class="release-item__head">
+              <div class="release-item__version">
+                <span class="release-tag mono">{{ release.tag }}</span>
+                <span v-if="index === 0" class="badge-pill is-success">
+                  {{ $t('about.releases.latest') }}
+                </span>
+                <span v-if="isCurrentRelease(release)" class="badge-pill">
+                  {{ $t('about.releases.current') }}
+                </span>
+                <span v-if="release.prerelease" class="badge-pill is-warning">
+                  {{ $t('about.releases.prerelease') }}
+                </span>
+              </div>
+              <span class="release-item__date">{{ formatReleaseDate(release.publishedAt) }}</span>
+            </div>
+
+            <div class="release-item__title">
+              {{ release.name }}
+            </div>
+
+            <div class="release-item__actions">
+              <el-button
+                v-for="asset in release.downloads"
+                :key="asset.name"
+                size="small"
+                plain
+                @click="downloadReleaseAsset(asset)"
+              >
+                <template #icon>
+                  <i class="i-ph-download-simple"></i>
+                </template>
+                {{ $t(asset.labelKey) }}
+                <span v-if="formatReleaseSize(asset.size)" class="release-asset-size">
+                  {{ formatReleaseSize(asset.size) }}
+                </span>
+              </el-button>
+              <el-button size="small" text @click="openRelease(release)">
+                <template #icon>
+                  <i class="i-ph-github-logo"></i>
+                </template>
+                {{ $t('about.releases.open') }}
+              </el-button>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <footer class="about-footer">
         <span>{{ copyright }}</span>
         <span class="about-footer__dot"></span>
@@ -409,6 +504,15 @@ const shamCashId = '963793dbb5e910b81683981b2c8fd9f6'
 const homepage = 'https://github.com/mstfyrla9-ship-it/escrcpggg'
 
 const { state: updateState, checkForUpdate, openDialog } = useAppUpdate()
+const {
+  state: releasesState,
+  loadReleases,
+  isCurrentRelease,
+  formatReleaseDate,
+  formatReleaseSize,
+  downloadReleaseAsset,
+  openRelease,
+} = useAppReleases()
 const systemStore = useSystemStore()
 const operationsStore = useOperationsStore()
 const { language } = useI18n()
@@ -501,6 +605,10 @@ function handleUpdate() {
   checkForUpdate()
 }
 
+function refreshReleases() {
+  return loadReleases({ force: true })
+}
+
 async function copyShamCashId() {
   try {
     let copiedToClipboard = false
@@ -560,6 +668,7 @@ async function copyShamCashId() {
 
 onMounted(() => {
   systemStore.loadVersions()
+  loadReleases()
 })
 
 onBeforeUnmount(() => {
@@ -646,6 +755,113 @@ onBeforeUnmount(() => {
   height: 4px;
   border-radius: 50%;
   background: var(--app-border-strong);
+}
+
+.release-center {
+  margin-top: 18px;
+}
+
+.release-center__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.release-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  color: var(--app-text-soft);
+  background: var(--app-warning-soft, rgba(217, 164, 65, 0.1));
+  border: 1px solid var(--app-border);
+}
+
+.release-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 90px;
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+.release-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+
+.release-item {
+  padding: 16px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-muted);
+  border: 1px solid var(--app-border);
+  transition:
+    border-color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.release-item:hover {
+  border-color: color-mix(in srgb, var(--app-primary) 30%, var(--app-border));
+  transform: translateY(-1px);
+}
+
+.release-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.release-item__version {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.release-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--app-primary);
+}
+
+.release-item__date {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+
+.release-item__title {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.release-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.release-item__actions .el-button {
+  margin: 0;
+}
+
+.release-asset-size {
+  margin-inline-start: 3px;
+  font-size: 10px;
+  color: var(--app-muted);
 }
 
 @media (max-width: 1080px) {
