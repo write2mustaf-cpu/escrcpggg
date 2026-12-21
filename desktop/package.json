@@ -69,7 +69,7 @@
     "fix-path": "5.0.0",
     "fs-extra": "11.2.0",
     "ga-gtag": "1.2.0",
-    "i18next": "25.8.0",
+    "i18next": "26.3.4",
     "i18next-json-sync": "3.1.2",
     "ip-regex": "5.0.0",
     "lodash-es": "4.17.21",
