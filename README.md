@@ -106,3 +106,11 @@ You can also support me through the AiFaDian platform.
 Thanks to all who contributed!
 
 [Contributors](https://github.com/viarotel/escrcpy/graphs/contributors)
+
+---
+
+## حقوق الملكية والاستناد / Copyright & Attribution
+
+© 2026 **مصطفى أبو محمد** — التعديلات في هذا المستودع. الشيفرة الأصلية حقوقها لمؤلفيها وفق
+ترخيص المشروع. يُمنع انتحال هوية المؤلفين الأصليين أو إزالة إشعارات حقوقهم.
+التفاصيل في [COPYRIGHT.md](COPYRIGHT.md).
