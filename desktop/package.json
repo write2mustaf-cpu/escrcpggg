@@ -80,7 +80,7 @@
     "pinia": "4.0.2",
     "pinia-plugin-persistedstate": "4.7.1",
     "pinyin-pro": "3.26.0",
-    "postcss": "8.4.38",
+    "postcss": "8.5.23",
     "postcss-nested": "6.0.1",
     "postcss-scss": "4.0.9",
     "pretty-bytes": "7.1.0",
